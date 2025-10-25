@@ -1,0 +1,24 @@
+<div class="relative block custom-select" [class]="width">
+  <button type="button" (click)="toggleDropdown()"
+    class="flex justify-between items-center w-full bg-gray-700 px-3 py-3 rounded-md text-sm text-white border border-gray-600 hover:border-gray-500 transition"
+    [attr.aria-expanded]="isOpen">
+    <span [ngClass]="selectedOption ? 'text-white' : 'text-gray-500'">{{ displayText }}</span>
+    <svg class="w-4 h-4 ml-2 transition-transform" [class.rotate-180]="isOpen" fill="none" stroke="currentColor"
+      viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    </svg>
+  </button>
+
+  <ng-template #dropdownTemplate>
+    <div
+      class="bg-gray-800 border border-gray-700 rounded-md mt-1 shadow-lg w-full max-h-52 overflow-auto z-50 animate-fade-in"
+      role="listbox">
+      <div *ngFor="let option of options" (click)="selectOption(option)"
+        class="px-3 py-2 text-sm cursor-pointer transition" [class.bg-blue-600]="selectedOption === option"
+        [class.text-white]="selectedOption === option" [class.text-gray-300]="selectedOption !== option"
+        [class.hover:bg-blue-600]="selectedOption !== option">
+        {{ option[optionLabel] }}
+      </div>
+    </div>
+  </ng-template>
+</div>

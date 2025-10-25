@@ -1,0 +1,12 @@
+<div
+  class="w-full px-10 py-8 bg-[#2d324b] shadow-md border-t-4 rounded-lg flex items-center justify-between hover:shadow-xl duration-300 transition-all"
+  [style.border-top-color]="color">
+  <div class="flex flex-col items-start">
+    <h1 class="text-white text-nowrap text-3xl font-semibold">{{ value }}</h1>
+    <p class="text-white/80 font-medium">{{ title }}</p>
+  </div>
+
+  <div class="p-3 rounded-md flex items-center justify-center w-12" [style.background-color]="color">
+    <ng-content select="[icon]"></ng-content>
+  </div>
+</div>

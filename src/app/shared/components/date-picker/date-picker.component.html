@@ -1,0 +1,93 @@
+<div class="relative w-full min-w-[200px]">
+  <button type="button" id="date-picker" (click)="toggleCalendar()"
+    class="flex justify-between items-center w-full bg-gray-700 px-3 py-3 rounded-md text-sm text-white border border-gray-600 hover:border-gray-500 transition">
+    @if(selectedDate) {
+    <span class="text-white">{{ displayText | date : 'dd MMMM, yyyy'}}</span>
+    } @else {
+    <span class="text-gray-500">{{ displayText }}</span>
+    }
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 15 15">
+      <path fill="#fff" fill-rule="evenodd"
+        d="M4.5 1a.5.5 0 0 1 .5.5V2h5v-.5a.5.5 0 0 1 1 0V2h1.5A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 1 12.5v-9A1.5 1.5 0 0 1 2.5 2H4v-.5a.5.5 0 0 1 .5-.5ZM10 3v.5a.5.5 0 0 0 1 0V3h1.5a.5.5 0 0 1 .5.5V5H2V3.5a.5.5 0 0 1 .5-.5H4v.5a.5.5 0 0 0 1 0V3h5ZM2 6v6.5a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V6H2Zm5 1.5a.5.5 0 1 1 1 0a.5.5 0 0 1-1 0ZM9.5 7a.5.5 0 1 0 0 1a.5.5 0 0 0 0-1Zm1.5.5a.5.5 0 1 1 1 0a.5.5 0 0 1-1 0Zm.5 1.5a.5.5 0 1 0 0 1a.5.5 0 0 0 0-1ZM9 9.5a.5.5 0 1 1 1 0a.5.5 0 0 1-1 0ZM7.5 9a.5.5 0 1 0 0 1a.5.5 0 0 0 0-1ZM5 9.5a.5.5 0 1 1 1 0a.5.5 0 0 1-1 0ZM3.5 9a.5.5 0 1 0 0 1a.5.5 0 0 0 0-1ZM3 11.5a.5.5 0 1 1 1 0a.5.5 0 0 1-1 0Zm2.5-.5a.5.5 0 1 0 0 1a.5.5 0 0 0 0-1Zm1.5.5a.5.5 0 1 1 1 0a.5.5 0 0 1-1 0Zm2.5-.5a.5.5 0 1 0 0 1a.5.5 0 0 0 0-1Z"
+        clip-rule="evenodd" />
+    </svg>
+  </button>
+
+  <ng-template #calendarTemplate>
+    <div
+      class="bg-gray-800 border border-gray-700 rounded-md shadow-lg mt-1 p-3 z-50 animate-fade-in w-full text-white">
+      @if (viewMode === 'day' || viewMode === 'month') {
+      <div class="flex items-center mb-3 text-white w-full"
+        [ngClass]="viewMode !== 'month' ? 'justify-between' : 'justify-center'">
+        @if(viewMode !== 'month') {
+        <button (click)="prevMonth()" class="hover:text-blue-400">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+            <path fill="#fff"
+              d="M10.843 13.069L6.232 8.384a.546.546 0 0 1 0-.768l4.61-4.685a.552.552 0 0 0 0-.771a.53.53 0 0 0-.759 0l-4.61 4.684a1.65 1.65 0 0 0 0 2.312l4.61 4.684a.53.53 0 0 0 .76 0a.552.552 0 0 0 0-.771" />
+          </svg>
+        </button>
+        }
+        <button (click)="toggleViewMode()" class="font-semibold hover:text-blue-400">
+          {{ displayMonth | date: viewMode === 'day' ? 'MMMM yyyy' : viewMode === 'month' ? 'yyyy' : 'yyyy' }}
+        </button>
+        @if(viewMode !== 'month') {
+        <button (click)="nextMonth()" class="hover:text-blue-400">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+            <path fill="#fff"
+              d="m5.157 13.069l4.611-4.685a.546.546 0 0 0 0-.768L5.158 2.93a.552.552 0 0 1 0-.771a.53.53 0 0 1 .759 0l4.61 4.684a1.65 1.65 0 0 1 0 2.312l-4.61 4.684a.53.53 0 0 1-.76 0a.552.552 0 0 1 0-.771" />
+          </svg>
+        </button>
+        }
+      </div>
+      }
+
+      @if (viewMode === 'day') {
+      <div class="grid grid-cols-7 text-center text-gray-400 text-sm mb-1">
+        <div *ngFor="let day of ['Su','Mo','Tu','We','Th','Fr','Sa']">
+          {{ day }}
+        </div>
+      </div>
+      }
+
+      <!-- Tampilan Hari -->
+      @if(viewMode === 'day') {
+      <div class="grid grid-cols-7 gap-1 w-full">
+        <button *ngFor="let date of getDatesInMonth()" class="py-1 text-sm rounded hover:bg-blue-600 transition"
+          [class.bg-blue-500]="selectedDate && date.toDateString() === selectedDate.toDateString()"
+          (click)="selectDate(date)">
+          {{ date.getDate() }}
+        </button>
+      </div>
+      }
+
+      <!-- Tampilan Bulan -->
+      @if(viewMode === 'month') {
+      <div class="grid grid-cols-3 gap-2">
+        <button *ngFor="let month of months" (click)="selectMonth(month)" class="py-2 rounded hover:bg-blue-600">
+          {{ month }}
+        </button>
+      </div>
+      }
+
+      <!-- Tampilan Tahun -->
+      @if (viewMode === 'year') {
+      <div class="text-white">
+        <div class="flex justify-between items-center mb-3">
+          <button (click)="prevYearRange()" class="hover:text-blue-400">‹</button>
+          <span class="font-semibold">
+            {{ getYearRange()[0] }} - {{ getYearRange()[getYearRange().length - 1] }}
+          </span>
+          <button (click)="nextYearRange()" class="hover:text-blue-400">›</button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <button *ngFor="let year of getYearRange()" (click)="selectYear(year)"
+            class="py-2 rounded hover:bg-blue-600 transition">
+            {{ year }}
+          </button>
+        </div>
+      </div>
+      }
+    </div>
+  </ng-template>
+</div>

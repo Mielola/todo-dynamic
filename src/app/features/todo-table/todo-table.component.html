@@ -1,0 +1,722 @@
+<div class="w-full h-full bg-[#141932] text-white">
+  <!-- Header controls -->
+  <div class="p-4 border-b border-gray-700">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-8">
+      <app-card title="Total Tasks" [value]="todos.length" color="#2196F3">
+        <svg icon xmlns=" http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#fff"
+            d="M7 1h10v2h4v20H3V3h4V1Zm0 4H5v16h14V5h-2v2H7V5Zm8-2H9v2h6V3Zm-6 8h6v2H9v-2Zm0 4h6v2H9v-2Z" />
+        </svg>
+      </app-card>
+      <!-- Completed Tasks -->
+      <app-card title="Completed Tasks" [value]="getCompletedTasksCount()" color="#059669">
+        <svg icon xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#fff" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+        </svg>
+      </app-card>
+      <!-- In Progress Tasks -->
+      <app-card title="In Progress" [value]="getInProgressTasksCount()" color="#f97316">
+        <svg icon xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#fff"
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+        </svg>
+      </app-card>
+    </div>
+  </div>
+
+  <!-- Collapsible All Task Section -->
+  <div class="p-4">
+
+    <div class="flex flex-col sm:flex-row max-sm:w-full max-sm:gap-5 items-center sm:space-x-4 my-4">
+      <button (click)="openNewTaskModal()"
+        class="flex justify-between items-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors max-sm:w-full whitespace-nowrap">
+        <span class="text-sm">New task</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 304 384">
+          <path fill="#fff" d="M299 213H171v128h-43V213H0v-42h128V43h43v128h128v42z" />
+        </svg>
+      </button>
+
+      <!-- Search -->
+      <div class="flex items-center space-x-2 bg-gray-800 px-3 py-2 rounded-lg max-sm:w-full">
+        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+        <input type="text" placeholder="Search" (input)="onSearch($event)"
+          class="bg-transparent border-none outline-none text-sm text-white placeholder-gray-400">
+      </div>
+
+      <div class="flex w-full gap-4">
+        <!-- Person Filter -->
+        <div class="flex items-center space-x-2 bg-gray-800 px-3 py-2 rounded-lg hover:cursor-pointer"
+          (click)="openPersonDropdown($event)">
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+          </svg>
+          <span class="text-sm">Person</span>
+        </div>
+
+        <ng-template #personDropdown>
+          <div class="absolute bg-gray-800 border border-gray-700 rounded-md mt-2 w-40 shadow-lg text-sm p-2 z-50">
+            @for(dev of developers; track dev) {
+            <div
+              class="text-white flex items-center gap-2 px-2 py-1 rounded hover:bg-blue-600/40 cursor-pointer transition-colors"
+              (click)="$event.stopPropagation()">
+              <input type="checkbox" [checked]="isPersonSelected(dev)"
+                class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500"
+                (change)="onPersonFilterChange(dev, $event)" />
+              <span class="flex-1">{{ dev }}</span>
+            </div>
+            }
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto bg-[#2d324b] rounded-md border-t-8 border-blue-800">
+      <table class="w-full min-w-[1500px]">
+        <thead>
+          <tr class="border-b border-gray-700">
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('title').direction" (click)="onColumnHeaderClick('title')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Title</span>
+                <div class="flex flex-col items-center ml-2">
+                  <!-- Badge -->
+                  @if(getColumnSortInfo('title').priority){
+                  <div
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('title').priority }}
+                  </div>
+                  }
+                  <!-- Arrow -->
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('title').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('title').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('title').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('title').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('developer').direction"
+              (click)="onColumnHeaderClick('developer')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Developer</span>
+                <div class="flex flex-col items-center ml-2">
+                  <div *ngIf="getColumnSortInfo('developer').priority"
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('developer').priority }}
+                  </div>
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('developer').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('developer').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('developer').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('developer').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('status').direction" (click)="onColumnHeaderClick('status')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Status</span>
+                <div class="flex flex-col items-center ml-2">
+                  <div *ngIf="getColumnSortInfo('status').priority"
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('status').priority }}
+                  </div>
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('status').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('status').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('status').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('status').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('priority').direction" (click)="onColumnHeaderClick('priority')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Priority</span>
+                <div class="flex flex-col items-center ml-2">
+                  <div *ngIf="getColumnSortInfo('priority').priority"
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('priority').priority }}
+                  </div>
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('priority').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('priority').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('priority').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('priority').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('type').direction" (click)="onColumnHeaderClick('type')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Type</span>
+                <div class="flex flex-col items-center ml-2">
+                  <div *ngIf="getColumnSortInfo('type').priority"
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('type').priority }}
+                  </div>
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('type').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('type').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('type').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('type').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('date').direction" (click)="onColumnHeaderClick('date')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Date</span>
+                <div class="flex flex-col items-center ml-2">
+                  <div *ngIf="getColumnSortInfo('date').priority"
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('date').priority }}
+                  </div>
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('date').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('date').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('date').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('date').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('estimatedSP').direction"
+              (click)="onColumnHeaderClick('estimatedSP')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Estimated SP</span>
+                <div class="flex flex-col items-center ml-2">
+                  <div *ngIf="getColumnSortInfo('estimatedSP').priority"
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('estimatedSP').priority }}
+                  </div>
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('estimatedSP').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('estimatedSP').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('estimatedSP').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('estimatedSP').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4 cursor-pointer hover:text-white transition-colors"
+              [class.text-blue-400]="getColumnSortInfo('actualSP').direction" (click)="onColumnHeaderClick('actualSP')">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-400 text-sm">Actual SP</span>
+                <div class="flex flex-col items-center ml-2">
+                  <div *ngIf="getColumnSortInfo('actualSP').priority"
+                    class="text-xs bg-blue-600 text-white rounded-full w-4 h-4 flex items-center justify-center mb-1">
+                    {{ getColumnSortInfo('actualSP').priority }}
+                  </div>
+                  <div class="flex flex-col">
+                    <svg class="w-3 h-3 transform rotate-180"
+                      [class.text-blue-400]="getColumnSortInfo('actualSP').direction === 'asc'"
+                      [class.text-gray-600]="getColumnSortInfo('actualSP').direction !== 'asc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                    <svg class="w-3 h-3" [class.text-blue-400]="getColumnSortInfo('actualSP').direction === 'desc'"
+                      [class.text-gray-600]="getColumnSortInfo('actualSP').direction !== 'desc'" fill="currentColor"
+                      viewBox="0 0 20 20">
+                      <path fill-rule="evenodd"
+                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                        clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </th>
+
+            <th class="text-left py-3 px-4"></th>
+          </tr>
+
+        </thead>
+        <tbody>
+          @if(todos.length === 0) {
+          <tr>
+            <td colspan="10" class="text-center py-6 text-gray-500">No tasks found.</td>
+          </tr>
+          }@else {
+          @for (todo of todos; track todo.id;let i = $index) {
+          <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+            <!-- Title -->
+            <td class="py-3 px-4">
+              <div class="flex items-start space-x-2">
+                <textarea [value]="todo.title" (blur)="updateTodoTitle(todo, $event)"
+                  (keydown.enter)="updateTodoTitle(todo, $event)" (input)="autoResizeTextarea($event)"
+                  class="text-sm w-full bg-transparent text-white hover:bg-gray-700/30 focus:bg-gray-700/50 rounded px-2 py-1 transition-colors placeholder:text-gray-500 resize-none border-none outline-none"
+                  placeholder="Enter task title" rows="1"
+                  style="min-height: 1.5rem; overflow: hidden; field-sizing: content;">
+                </textarea>
+              </div>
+            </td>
+            <!-- Developer -->
+            <td class="py-3 px-4" (click)="openDeveloperDropdown(todo.id, $event)">
+              @if(todo.developer && todo.developer.length > 0) {
+              <div class="flex items-center space-x-3">
+                <!-- Developer Avatar -->
+                <div class="relative">
+                  <div
+                    class="w-8 h-8 bg-linear-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-semibold shadow-lg">
+                    {{todo.developer.join(', ').charAt(0).toUpperCase()}}
+                  </div>
+                </div>
+
+                <!-- Developer Info -->
+                <div class="flex flex-col">
+                  <span class="text-sm font-medium text-white hover:text-blue-400 transition-colors cursor-pointer">
+                    {{todo.developer.join(', ')}}
+                  </span>
+                </div>
+              </div>
+              } @else {
+
+              <button (click)="openDeveloperDropdown(todo.id, $event)"
+                class="flex items-center gap-2 px-3 py-2 rounded-md border border-blue-500/40 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 hover:border-blue-400 transition-all duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                  stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15.232 5.232l3.536 3.536m-2.036-1.5L9 15l-4 1 1-4 7.732-7.732a2.828 2.828 0 114 4z" />
+                </svg>
+                <span class="text-sm font-medium">Assign Developer</span>
+              </button>
+              }
+
+              <!-- Dropdown -->
+              <ng-template #developerDropdown>
+                <div
+                  class="absolute bg-gray-800 border border-gray-700 rounded-md mt-2 w-40 shadow-lg text-sm p-2 z-50">
+                  @for(devs of developers; track devs) {
+                  <div class="text-white flex items-center gap-2 px-2 py-1 rounded hover:bg-blue-600/40 cursor-pointer"
+                    (click)="onDeveloperCheckboxChange(todo, devs)">
+                    <input type="checkbox" name="developer-{{ todo.id }}" [checked]="todo.developer.includes(devs)"
+                      (click)="$event.stopPropagation()" class="w-4 h-4" />
+                    <span>{{devs}}</span>
+                  </div>
+                  }
+                </div>
+              </ng-template>
+            </td>
+            <!-- Status -->
+            <td class="py-3 px-4" (click)="openStatusDropdown(todo.id, $event)">
+              <span class="px-2 py-1 rounded font-medium text-xs text-white" [ngClass]="getStatusColor(todo.status)">
+                {{todo.status}}
+              </span>
+
+              <ng-template #statusDropdown>
+                <div
+                  class="absolute bg-gray-800 border border-gray-700 rounded-md w-40 left-3.5 -top-1 shadow-lg text-sm p-2 z-50">
+
+                  @for(status of statuses; track status) {
+                  <div
+                    class="text-white flex items-center gap-2 px-2 py-1 rounded hover:bg-blue-600/40 cursor-pointer transition"
+                    (click)="onStatusSelectChange(todo, status.value)">
+
+                    <input type="radio" name="status-{{ todo.id }}" class="w-4 h-4"
+                      [checked]="todo.status === status.value" [value]="status.value"
+                      (click)="$event.stopPropagation()" />
+
+                    <span [class.text-blue-400]="todo.status === status.value">
+                      {{ status.label }}
+                    </span>
+                  </div>
+                  }
+                </div>
+              </ng-template>
+            </td>
+            <!-- Priority -->
+            <td class="py-3 px-4" (click)="openPriorityDropdown(todo.id, $event)">
+              <div class="relative">
+                <span class="px-2 py-1 font-medium rounded text-xs text-white"
+                  [ngClass]="getPriorityColor(todo.priority)">
+                  {{todo.priority}}
+                </span>
+
+                <ng-template #priorityDropdown>
+                  <div class="absolute bg-gray-800 border border-gray-700 rounded-md w-40 shadow-lg text-sm p-2 z-50">
+
+                    @for(priority of priorities; track priority) {
+                    <div
+                      class="text-white flex items-center gap-2 px-2 py-1 rounded hover:bg-blue-600/40 cursor-pointer transition"
+                      (click)="onPrioritySelectChange(todo, priority.value)">
+
+                      <input type="radio" name="priority-{{ todo.id }}" class="w-4 h-4"
+                        [checked]="todo.priority === priority.value" [value]="priority.value"
+                        (click)="$event.stopPropagation()" />
+
+                      <span [class.text-blue-400]="todo.priority === priority.value">
+                        {{ priority.label }}
+                      </span>
+                    </div>
+                    }
+                  </div>
+                </ng-template>
+              </div>
+            </td>
+            <!-- Type -->
+            <td class="py-3 px-4" (click)="openTypeDropdown(todo.id, $event)">
+              <div class="relative">
+
+                <span class="px-2 py-1 font-medium rounded text-xs text-white" [ngClass]="getTypeColor(todo.type)">
+                  {{todo.type}}
+                </span>
+
+                <ng-template #typeDropdown>
+                  <div class="absolute bg-gray-800 border border-gray-700 rounded-md w-40 shadow-lg text-sm p-2 z-50">
+
+                    @for(type of types; track type) {
+                    <div
+                      class="text-white flex items-center gap-2 px-2 py-1 rounded hover:bg-blue-600/40 cursor-pointer transition"
+                      (click)="onTypeSelectChange(todo, type.value)">
+
+                      <input type="radio" name="type-{{ todo.id }}" class="w-4 h-4" [checked]="todo.type === type.value"
+                        [value]="type.value" (click)="$event.stopPropagation()" />
+
+                      <span [class.text-blue-400]="todo.type === type.value">
+                        {{ type.label }}
+                      </span>
+                    </div>
+                    }
+                  </div>
+                </ng-template>
+              </div>
+            </td>
+            <!-- Date -->
+            <td class="py-3 px-4 text-sm text-gray-300 relative">
+              <div class="relative">
+                <div class="flex items-center gap-1 hover:text-blue-400 transition-colors cursor-pointer"
+                  (click)="openDatepicker(todo.id, $event)">
+                  <span>{{ todo.date | date:'dd MMM, yyyy' }}</span>
+                </div>
+
+                <ng-template #datepickerDropdown>
+                  <div class="bg-gray-800 border border-gray-700 rounded-md w-fit shadow-lg text-sm p-2 z-50">
+                    <app-datepicker [placeholder]="'Select date'" [ngModel]="todo.date"
+                      (dateSelected)="onDateSelectChange(todo, $event)">
+                    </app-datepicker>
+                  </div>
+                </ng-template>
+              </div>
+            </td>
+            <!-- Estimated Story Points -->
+            <td class="py-3 px-4 text-sm text-gray-300">
+              <div class="flex items-center space-x-1">
+                <input type="number" [value]="todo.estimatedSP" (blur)="updateTodoEstimatedSP(todo, $event)"
+                  (keydown.enter)="updateTodoEstimatedSP(todo, $event); $event.target.blur()"
+                  class="w-8 bg-transparent text-white hover:bg-gray-700/30 focus:bg-gray-700/50 rounded py-1 transition-colors text-center border-none outline-none"
+                  min="0" />
+                <span>SP</span>
+              </div>
+            </td>
+            <!-- Actual Story Points -->
+            <td class="py-3 px-4 text-sm text-gray-300">
+              <div class="flex items-center space-x-1">
+                <input type="number" [value]="todo.actualSP" (blur)="updateTodoActualSP(todo, $event)"
+                  (keydown.enter)="updateTodoActualSP(todo, $event); $event.target.blur()"
+                  class="w-8 bg-transparent text-white hover:bg-gray-700/30 focus:bg-gray-700/50 rounded px-2 py-1 transition-colors text-center border-none outline-none"
+                  min="0" />
+                <span>SP</span>
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <button (click)="_todoService.deleteTodo(todo.id)"
+                class="text-gray-400 hover:text-white hover:cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20">
+                  <path fill="#d1d5dc" d="m6 2l2-2h4l2 2h4v2H2V2h4zM3 6h14l-1 14H4L3 6zm5 2v10h1V8H8zm3 0v10h1V8h-1z" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+          }
+
+          <tr class="border-b border-gray-800 bg-[#141932]">
+            <td class="py-3 px-4"></td>
+            <td class="py-3 px-4"></td>
+
+            <!-- Status -->
+            <td class="relative">
+              <div class="bg-[#2d324b] rounded-bl-lg h-full py-7 px-3">
+                <div class="space-y-3">
+                  <!-- Progress Bar -->
+                  <div class="w-64 bg-gray-700 rounded-full h-8 overflow-hidden flex">
+                    @for(stat of getStatusStatistics(); track stat.label) {
+                    <div
+                      class="h-full flex items-center justify-center text-xs font-semibold text-white transition-all duration-300 relative group"
+                      [ngClass]="stat.color" [style.width.%]="stat.percentage"
+                      [title]="stat.label + ': ' + stat.percentage + '%'">
+                      @if(stat.percentage > 8) {
+                      <span class="relative z-10">{{ stat.percentage }}%</span>
+                      }
+                      <div
+                        class="absolute bottom-full mb-2 hidden group-hover:block bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap">
+                        {{ stat.label }}: {{ stat.count }}
+                      </div>
+                    </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Priority - Stacked Progress Bar -->
+            <td class="py-3 px-4 bg-[#2d324b]">
+              <div class="space-y-3">
+                <!-- Progress Bar -->
+                <div class="w-64 bg-gray-700 rounded-full h-8 overflow-hidden flex">
+                  @for(priority of getPriorityStatistics(); track priority.label) {
+                  <div
+                    class="h-full flex items-center justify-center text-xs font-semibold text-white transition-all duration-300 relative group"
+                    [ngClass]="priority.color" [style.width.%]="priority.percentage"
+                    [title]="priority.label + ': ' + priority.percentage + '%'">
+                    @if(priority.percentage > 8) {
+                    <span class="relative z-10">{{ priority.percentage }}%</span>
+                    }
+                    <!-- Tooltip on hover -->
+                    <div
+                      class="absolute bottom-full mb-2 hidden group-hover:block bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap">
+                      {{ priority.label }}: {{ priority.count }}
+                    </div>
+                  </div>
+                  }
+                </div>
+              </div>
+            </td>
+
+            <!-- Type - Stacked Progress Bar -->
+            <td class="py-3 px-4 bg-[#2d324b]">
+              <div class="space-y-3">
+                <!-- Progress Bar -->
+                <div class="w-64 bg-gray-700 rounded-full h-8 overflow-hidden flex">
+                  @for(type of getTypeStatistics(); track type.label) {
+                  <div
+                    class="h-full flex items-center justify-center text-xs font-semibold text-white transition-all duration-300 relative group"
+                    [ngClass]="type.color" [style.width.%]="type.percentage"
+                    [title]="type.label + ': ' + type.percentage + '%'">
+                    @if(type.percentage > 8) {
+                    <span class="relative z-10">{{ type.percentage }}%</span>
+                    }
+                    <div
+                      class="absolute bottom-full mb-2 hidden group-hover:block bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap">
+                      {{ type.label }}: {{ type.count }}
+                    </div>
+                  </div>
+                  }
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3 px-4 bg-[#2d324b]"></td>
+
+            <!-- Estimated SP -->
+            <td class="py-3 px-4 text-sm bg-[#2d324b]">
+              <span class="px-2 py-1 rounded font-semibold">
+                <!-- Total Estimated SP -->
+                {{getTotalEstimatedSP()}} SP
+              </span>
+            </td>
+
+            <!-- Actual SP -->
+            <td class="py-3 px-4 text-sm bg-[#2d324b]">
+              <span class="px-2 py-1 rounded font-semibold">
+                <!-- Total Actual SP -->
+                {{getTotalActualSP()}} SP
+              </span>
+            </td>
+
+            <!-- Actions - Empty -->
+            <td class="py-3 px-4 bg-[#2d324b]"></td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- New Task Modal -->
+  <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 transition-opacity duration-300"
+    [class.opacity-0]="!showNewTaskModal()" [class.opacity-100]="showNewTaskModal()"
+    [class.pointer-events-none]="!showNewTaskModal()">
+
+    <div class="bg-gray-800 rounded-lg p-6 w-full mx-4 md:w-1/2 xl:w-1/3 transform transition-transform duration-300"
+      [class.scale-0]="!showNewTaskModal()" [class.scale-100]="showNewTaskModal()">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-semibold">New Task</h2>
+        <button (click)="closeNewTaskModal()" class="text-gray-400 hover:text-white">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form class="space-y-4" [formGroup]="newTaskForm">
+        <!-- Task Name -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Title</label>
+          <input formControlName="title" type="text" placeholder="Enter Title"
+            class="w-full bg-gray-700 border border-gray-600 outline-none rounded px-3 py-2 placeholder:text-gray-500">
+        </div>
+
+        <!-- Developer -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Developer</label>
+          <app-custom-multiselect formControlName="developer" [options]="peopleOptions" optionLabel="label"
+            optionValue="value" placeholder="Select team members">
+          </app-custom-multiselect>
+        </div>
+
+        <div class="flex items-center w-full gap-4">
+          <!-- Status -->
+          <div class="w-full">
+            <label class="block text-sm font-medium mb-1">Status</label>
+            <app-custom-select formControlName="status" [options]="statuses" optionLabel="label"
+              placeholder="Select status" optionValue="value">
+            </app-custom-select>
+          </div>
+
+          <!-- Priority -->
+          <div class="w-full">
+            <label class="block text-sm font-medium mb-1">Priority</label>
+            <app-custom-select formControlName="priority" [options]="priorities" optionLabel="label"
+              placeholder="Select priority" optionValue="value">
+            </app-custom-select>
+          </div>
+        </div>
+
+        <!-- Type -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Type</label>
+          <app-custom-select formControlName="type" [options]="types" optionLabel="label" placeholder="Select type"
+            optionValue="value">
+          </app-custom-select>
+        </div>
+
+        <!-- Date -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Date</label>
+          <app-datepicker formControlName="date"></app-datepicker>
+        </div>
+
+        <!-- Estimated SP -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Estimated SP</label>
+          <input formControlName="estimatedSP" type="number" placeholder="Enter Estimated SP"
+            class="w-full bg-gray-700 border border-gray-600 outline-none rounded px-3 py-2 placeholder:text-gray-500">
+        </div>
+
+        <!-- Actual SP -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Actual SP</label>
+          <input formControlName="actualSP" type="number" placeholder="Enter Actual SP"
+            class="w-full bg-gray-700 border border-gray-600 outline-none rounded px-3 py-2 placeholder:text-gray-500">
+        </div>
+
+        <div class="w-full mt-6">
+          <button [disabled]="newTaskForm.invalid"
+            [ngClass]="newTaskForm.invalid ? 'bg-gray-600 text-gray-500' : 'bg-blue-600 hover:bg-blue-700'"
+            type="button" (click)="onSubmit()" class="px-4 py-2 rounded w-full transition-colors font-medium">
+            Add Task
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>

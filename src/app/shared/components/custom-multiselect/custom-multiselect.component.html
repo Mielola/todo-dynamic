@@ -1,0 +1,25 @@
+<div class="relative block custom-multiselect" [class]="width">
+  <button id="multi-select" type="button" (click)="toggleDropdown()"
+    class="flex justify-between items-center w-full bg-gray-700 px-3 py-3 rounded-md text-sm text-white border border-gray-600 hover:border-gray-500 transition">
+    <span [ngClass]="selectedLabels.length != 0 ? 'text-white' : 'text-gray-500'" class="truncate">
+      {{ selectedLabels.length ? selectedLabels.join(', ') : placeholder }}
+    </span>
+    <svg class="w-4 h-4 ml-2 transition-transform" [class.rotate-180]="isOpen" fill="none" stroke="currentColor"
+      viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    </svg>
+  </button>
+
+  <ng-template #dropdownTemplate>
+    <div
+      class="bg-gray-800 border border-gray-700 rounded-md mt-1 shadow-lg w-full max-h-52 overflow-auto z-50 animate-fade-in p-2 space-y-1 text-sm">
+      <div *ngFor="let option of options" (click)="toggleSelection(option)"
+        class="flex items-center gap-2 px-2 py-1 rounded hover:bg-blue-600/40">
+        <input type="checkbox" [checked]="isSelected(option)" (change)="toggleSelection(option)">
+        <label class="cursor-pointer text-white">{{ option[optionLabel] }}</label>
+      </div>
+
+      <div *ngIf="!options.length" class="text-gray-400 text-center text-xs py-2">No options</div>
+    </div>
+  </ng-template>
+</div>

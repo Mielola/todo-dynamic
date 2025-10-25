@@ -1,0 +1,9 @@
+<div class="absolute bg-gray-800 border border-gray-700 rounded-md mt-2 w-40 shadow-lg text-sm p-2 z-50">
+  @for(dev of developers; track dev) {
+  <div class="text-white flex items-center gap-2 px-2 py-1 rounded hover:bg-blue-600/40 cursor-pointer">
+    <input type="checkbox" class="w-4 h-4" [checked]="isSelected(dev)"
+      (change)="onToggle(dev, $event.target.checked)" />
+    <span>{{dev}}</span>
+  </div>
+  }
+</div>
